@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Планер команды</title>
+<meta name="claude:search" content="Мини-приложение для Telegram: планер команды с проектами, трекером задач, календарём выплат и ролями сотрудников. Тёмный мобильный интерфейс с нижним меню из четырёх разделов. Похоже на CRM или таск-трекер для маленькой команды.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#111113;--card:#1c1c20;--line:#2c2c32;--ink:#f4f4f6;--mute:#9a9aa3;--acc:#ff4f5e;--acc2:#3a1519;--ok:#3ccf7a;--ok2:#12301f;--warn:#ffb340}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Manrope,system-ui,sans-serif;overflow-x:clip;padding-bottom:84px}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+main{max-width:560px;margin:0 auto;padding:18px 16px}
+h1{font-size:32px;line-height:1.05;margin:4px 0 16px;font-weight:800}
+h2{font-size:18px;margin:22px 0 10px}
+.sub{color:var(--mute);font-size:14px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.grow{flex:1}
+.btn{min-height:44px;padding:0 16px;border-radius:14px;border:1px solid var(--line);background:var(--card);font-weight:700}
+.btn.p{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn.on{background:var(--acc2);border-color:var(--acc);color:var(--acc)}
+.btn.s{min-height:36px;padding:0 12px;font-size:14px;border-radius:11px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;margin-bottom:10px}
+.tag{display:inline-block;font-size:13px;padding:2px 9px;border-radius:99px;border:1px solid var(--line);color:var(--mute)}
+.tag.ok{color:var(--ok);background:var(--ok2);border-color:transparent}
+.tag.bad{color:var(--acc);background:var(--acc2);border-color:transparent}
+.tag.warn{color:var(--warn);border-color:#5a4316}
+.chk{width:28px;height:28px;border-radius:50%;border:2px solid var(--acc);background:none;flex:none;display:grid;place-items:center;color:#fff}
+.chk.d{background:var(--ok);border-color:var(--ok)}
+.done .t{text-decoration:line-through;color:var(--mute)}
+.t{font-weight:700}
+.days{display:flex;gap:6px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:4px}
+.day{flex:none;width:52px;min-height:64px;border-radius:16px;border:1px solid var(--line);background:var(--card);scroll-snap-align:start;display:grid;place-items:center;padding:6px 0;font-size:12px;color:var(--mute)}
+.day b{font-size:20px;color:var(--ink)}
+.day.on{background:var(--acc);border-color:var(--acc);color:#fff}.day.on b{color:#fff}
+.dot{width:6px;height:6px;border-radius:50%;background:var(--warn)}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-radius:18px;overflow:hidden;border:1px solid var(--line);margin:14px 0}
+.stats div{padding:12px 6px;text-align:center;font-size:13px}
+.stats b{display:block;font-size:24px}
+.alert{background:var(--acc);color:#fff;border-radius:18px;padding:14px 16px;font-weight:700;margin-bottom:14px}
+.alert span{display:block;font-weight:500;font-size:14px;opacity:.85}
+.pi{width:40px;height:40px;border-radius:12px;background:var(--acc2);color:var(--acc);display:grid;place-items:center;font-weight:800;flex:none}
+.amt{font-size:20px;font-weight:800}
+.date{width:52px;flex:none;text-align:center;border-radius:14px;background:var(--bg);padding:6px 0;font-size:12px;color:var(--mute)}
+.date b{display:block;font-size:20px;color:var(--ink)}
+nav{position:fixed;left:0;right:0;bottom:0;background:#18181bf2;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);padding:6px 6px calc(6px + env(safe-area-inset-bottom));backdrop-filter:blur(8px)}
+nav button{background:none;border:0;border-radius:14px;min-height:56px;font-size:12px;font-weight:700;color:var(--mute);display:grid;place-items:center;gap:2px}
+nav button svg{width:22px;height:22px}
+nav button.on{background:var(--acc2);color:var(--acc)}
+select,input{min-height:44px;border-radius:14px;border:1px solid var(--line);background:var(--card);padding:0 12px;font-size:16px;width:100%}
+label{display:block;font-size:13px;color:var(--mute);margin:10px 0 4px}
+.cb{display:flex;align-items:center;gap:10px;min-height:48px;padding:0 14px;border:1px solid var(--line);border-radius:14px;background:var(--card);margin-bottom:6px;font-weight:600}
+.cb input{width:20px;height:20px;min-height:0;accent-color:var(--acc)}
+dialog{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:22px;width:min(520px,calc(100% - 24px));padding:18px}
+dialog::backdrop{background:#000a}
+.demo{font-size:13px;color:var(--mute);margin-top:18px;text-align:center}
+.who{display:flex;gap:8px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:6px 6px 6px 12px;margin-bottom:12px;font-size:14px}
+.who select{min-height:36px;width:auto;flex:1}
+@media(prefers-reduced-motion:no-preference){.card{transition:opacity .2s}}
+.center{text-align:center;padding:60px 16px}
+</style>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+</head>
+<body>
+<main id="app"><p class="center sub">Загрузка…</p></main>
+<nav id="nav"></nav>
+<dialog id="dlg"><form id="dform" method="dialog"></form></dialog>
+<script type="module">
+import { ROLES, view, apply } from './logic.js';
+// Address of the server. Filled in after the database is set up.
+const API = '';
+
+const tg = window.Telegram?.WebApp;
+const LIVE = !!(tg && tg.initData && API);
+const today = new Date(); today.setHours(0,0,0,0);
+const iso = d => d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const parse = s => { const [y,m,d] = String(s).split('-').map(Number); return new Date(y,(m||1)-1,d||1); };
+const add = (d,n) => { const x = new Date(d); x.setDate(x.getDate()+n); return x; };
+const T = iso(today);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money = n => Number(n).toLocaleString('ru-RU')+' ₽';
+const MON = ['янв','фев','мар','апр','мая','июн','июл','авг','сен','окт','ноя','дек'];
+const MONF = ['январь','февраль','март','апрель','май','июнь','июль','август','сентябрь','октябрь','ноябрь','декабрь'];
+const WD = ['вс','пн','вт','ср','чт','пт','сб'];
+const fmt = d => d.getDate()+' '+MON[d.getMonth()];
+
+// ---------- data ----------
+const KEY = 'team-planner-v2';
+function sample(){
+  const m=[{id:'u1',name:'Соня',username:'',role:'owner',projects:[]},{id:'u2',name:'Ира',username:'ira',role:'manager',projects:['p1','p2']},{id:'u3',name:'Лера',username:'lera',role:'member',projects:['p1']},{id:'u4',name:'Даня',username:'danya',role:'member',projects:['p2','p3']}];
+  const p=[{id:'p1',name:'Кофейня «Зерно»',status:'В работе',note:'Рилс и сторис'},{id:'p2',name:'Студия йоги',status:'Внимание',note:'Ждём материалы от клиента'},{id:'p3',name:'Магазин керамики',status:'В работе',note:'Таргет'}];
+  const t=[
+   {id:'t1',title:'Смонтировать видео для кофейни',who:'u3',proj:'p1',date:T,st:'todo',from:'u1'},
+   {id:'t2',title:'Контент-план на январь',who:'u2',proj:'p2',date:T,st:'work',from:'u1'},
+   {id:'t3',title:'Запустить рекламу',who:'u4',proj:'p3',date:iso(add(today,1)),st:'todo',from:'u2'},
+   {id:'t4',title:'Отчёт клиенту',who:'u2',proj:'p1',date:iso(add(today,-1)),st:'done',from:'u1'},
+   {id:'t5',title:'Прислать исходники',who:'u4',proj:'p1',date:iso(add(today,2)),st:'todo',from:'u3'}];
+  const d=n=>iso(new Date(today.getFullYear(),today.getMonth(),n));
+  const ym=T.slice(0,7);
+  const pay=[
+   {id:'y1',who:'u3',amount:15000,proj:'p1',note:'Монтаж',date:d(10),repeat:true,paid:[ym],stop:null},
+   {id:'y2',who:'u4',amount:12500,proj:'p3',note:'Таргет',date:d(5),repeat:true,paid:[],stop:null},
+   {id:'y3',who:'u2',amount:30000,proj:'p2',note:'Ведение',date:iso(add(today,2)),repeat:true,paid:[],stop:null},
+   {id:'y4',who:'u3',amount:8000,proj:'p1',note:'Съёмка',date:iso(add(today,5)),repeat:false,paid:[],stop:null}];
+  return {members:m,projects:p,tasks:t,pays:pay};
+}
+let FULL, demoMe='u1', S=null, err='';
+if(!LIVE){ try{FULL=JSON.parse(localStorage.getItem(KEY))}catch(e){} if(!FULL?.members)FULL=sample(); S=view(FULL,demoMe); }
+
+async function call(action,data){
+  if(!LIVE){ try{ apply(FULL,demoMe,action,data); localStorage.setItem(KEY,JSON.stringify(FULL)); }catch(e){ toast(e.message); } S=view(FULL,demoMe); render(); return; }
+  try{
+    const r=await fetch(API,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({initData:tg.initData,action,data})});
+    const j=await r.json();
+    if(j.error==='not_member'){ S=null; err='nm:'+(j.username||''); }
+    else if(j.error){ if(S) toast(j.error); else err=j.error; }
+    else { S=j; err=''; }
+  }catch(e){ if(S) toast('Нет связи, попробуйте ещё раз'); else err='Нет связи с сервером'; }
+  render();
+}
+function toast(m){ try{ tg?.showAlert ? tg.showAlert(m) : null }catch(e){} }
+
+// ---------- state of the screen ----------
+let tab='tasks',week=0,mode='mine',fWho='all',fSt='all',payDay=T,payM=0,teamSel=null;
+const me=()=>S.members.find(m=>m.id===S.me);
+const mem=id=>S.members.find(m=>m.id===id);
+const prj=id=>S.projects.find(p=>p.id===id);
+const isBoss=()=>me().role!=='member';
+const isOwner=()=>me().role==='owner';
+
+const ICON={
+ projects:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7h6l2 2h10v10H3z"/></svg>',
+ tasks:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/></svg>',
+ pay:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
+ team:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-4 3-6 7-6s7 2 7 6M16 4.5a3.5 3.5 0 0 1 0 7M22 20c0-3-2-5-4.5-5.6"/></svg>'};
+
+function navR(){
+  const items=[['projects','Проекты'],['tasks','Задачи'],['pay','Выплаты'],['team','Команда']];
+  document.getElementById('nav').innerHTML=S?items.map(([k,n])=>`<button data-tab="${k}" class="${tab===k?'on':''}">${ICON[k]}${n}</button>`).join(''):'';
+}
+const whoBar=()=>LIVE?'':`<div class="who">Смотрю как:<select id="asMe">${FULL.members.map(m=>`<option value="${m.id}" ${m.id===demoMe?'selected':''}>${esc(m.name)} · ${ROLES[m.role]}</option>`).join('')}</select></div>`;
+
+function projectsV(){
+  const list=S.projects;
+  const att=list.filter(p=>p.status==='Внимание').length;
+  return `${whoBar()}<div class="row"><h1 class="grow">Проекты</h1>${isBoss()?'<button class="btn p" data-act="newProj">+ Проект</button>':''}</div>
+  ${att?`<div class="alert">${att} ${att===1?'проект требует':'проекта требуют'} внимания<span>Проверь статусы ниже</span></div>`:''}
+  <div class="sub" style="margin-bottom:10px">${list.length} проектов</div>
+  ${list.map(p=>{const open=S.tasks.filter(t=>t.proj===p.id&&t.st!=='done').length;
+   return `<div class="card"><div class="row"><div class="pi">${esc(p.name[0])}</div><div class="grow"><div class="t">${esc(p.name)}</div><div class="sub">${esc(p.note)}</div></div>
+   <span class="tag ${p.status==='Внимание'?'warn':p.status==='Готово'?'ok':''}">${esc(p.status)}</span></div>
+   <div class="sub" style="margin-top:10px">Открытых задач: ${open}</div>
+   ${isBoss()?`<div class="row" style="margin-top:10px">${['В работе','Внимание','Готово'].map(s=>`<button class="btn s ${p.status===s?'on':''}" data-act="pst" data-id="${p.id}" data-v="${s}">${s}</button>`).join('')}</div>`:''}</div>`}).join('')||'<p class="sub">Проектов пока нет</p>'}`;
+}
+
+function tasksV(){
+  const ws=add(today,-((today.getDay()+6)%7)+week*7),we=add(ws,6);
+  if(!isBoss()&&mode==='team')mode='mine';
+  let ts=S.tasks.filter(t=>{const d=parse(t.date);return d>=ws&&d<=we});
+  if(mode==='mine')ts=ts.filter(t=>t.who===S.me);
+  else if(mode==='from')ts=ts.filter(t=>t.from===S.me);
+  if(mode!=='mine'&&fWho!=='all')ts=ts.filter(t=>t.who===fWho);
+  const cnt={all:ts.length,active:ts.filter(t=>t.st!=='done').length,done:ts.filter(t=>t.st==='done').length};
+  if(fSt==='active')ts=ts.filter(t=>t.st!=='done');if(fSt==='done')ts=ts.filter(t=>t.st==='done');
+  const byDay={};ts.sort((a,b)=>a.date.localeCompare(b.date)).forEach(t=>(byDay[t.date]??=[]).push(t));
+  const stN={todo:'К выполнению',work:'В работе',done:'Готово'};
+  return `${whoBar()}<h1>Планер команды</h1>
+  <div class="row" style="margin-bottom:10px"><button class="btn" data-act="wk" data-v="-1" aria-label="Прошлая неделя">‹</button><div class="grow t" style="text-align:center">${fmt(ws)} — ${fmt(we)}</div><button class="btn" data-act="wk" data-v="1" aria-label="Следующая неделя">›</button></div>
+  <div class="row" style="margin-bottom:10px"><button class="btn grow ${mode==='mine'?'on':''}" data-act="mode" data-v="mine">Мне</button><button class="btn grow ${mode==='from'?'on':''}" data-act="mode" data-v="from">Я поставила</button>${isBoss()?`<button class="btn grow ${mode==='team'?'on':''}" data-act="mode" data-v="team">Вся команда</button>`:''}</div>
+  <div class="row" style="margin-bottom:10px"><button class="btn" data-act="wk" data-v="0">Сегодня</button>${mode!=='mine'?`<select id="fWho" class="grow" style="width:auto"><option value="all">Все участники</option>${S.members.map(m=>`<option value="${m.id}" ${fWho===m.id?'selected':''}>${esc(m.name)}</option>`).join('')}</select>`:''}</div>
+  <div class="row" style="margin-bottom:12px">${[['all','Все'],['active','Активные'],['done','Готово']].map(([k,n])=>`<button class="btn grow ${fSt===k?'on':''}" data-act="fst" data-v="${k}">${n} <span class="sub">${cnt[k]}</span></button>`).join('')}</div>
+  <button class="btn p" style="width:100%" data-act="newTask">+ Задача</button>
+  ${Object.keys(byDay).length?Object.entries(byDay).map(([d,l])=>{const dd=parse(d);return `<h2>${WD[dd.getDay()]}, ${fmt(dd)}${d===T?' · сегодня':''}</h2>`+l.map(t=>`<div class="card ${t.st==='done'?'done':''}"><div class="row" style="align-items:flex-start"><button class="chk ${t.st==='done'?'d':''}" data-act="tdone" data-id="${t.id}" aria-label="Отметить готовой">${t.st==='done'?'✓':''}</button><div class="grow"><div class="t">${esc(t.title)}</div><div class="sub">${esc(mem(t.who)?.name)}${prj(t.proj)?' · '+esc(prj(t.proj).name):''} · ${stN[t.st]}</div><div class="sub">Поставил(а): ${t.from===S.me?'вы':esc(mem(t.from)?.name)}</div>
+  ${t.st==='todo'?`<button class="btn s" style="margin-top:8px" data-act="twork" data-id="${t.id}">В работу</button>`:''}</div>${isBoss()||t.from===S.me?`<button class="btn s" data-act="tdel" data-id="${t.id}" aria-label="Удалить">✕</button>`:''}</div></div>`).join('')}).join(''):'<p class="sub" style="text-align:center;margin-top:24px">На этой неделе задач нет</p>'}`;
+}
+
+function payV(){
+  const base=new Date(today.getFullYear(),today.getMonth()+payM,1),y=base.getFullYear(),mo=base.getMonth();
+  const ym=y+'-'+String(mo+1).padStart(2,'0');
+  const occ=[];
+  S.pays.forEach(p=>{const b=parse(p.date);const bym=p.date.slice(0,7);let d=null;
+    if(p.repeat){ if(bym<=ym&&(!p.stop||ym<=p.stop)) d=new Date(y,mo,Math.min(b.getDate(),new Date(y,mo+1,0).getDate())); }
+    else if(bym===ym) d=b;
+    if(d)occ.push({...p,d,isPaid:p.paid.includes(ym)})});
+  occ.sort((a,b)=>a.d-b.d);
+  const st=p=>p.isPaid?'paid':p.d<today?'late':'soon';
+  const c={soon:0,late:0,paid:0};occ.forEach(p=>c[st(p)]++);
+  const sum=occ.reduce((s,p)=>s+Number(p.amount),0);
+  const days=[...Array(new Date(y,mo+1,0).getDate())].map((_,i)=>new Date(y,mo,i+1));
+  const has=new Set(occ.map(p=>iso(p.d)));
+  const sel=occ.filter(p=>iso(p.d)===payDay);
+  const card=p=>`<div class="card"><div class="row" style="align-items:flex-start"><div class="date"><b>${p.d.getDate()}</b>${MON[p.d.getMonth()]}</div><div class="grow"><div class="row"><span class="t grow">${esc(mem(p.who)?.name)}</span>${st(p)==='paid'?'<span class="tag ok">Оплачено</span>':st(p)==='late'?'<span class="tag bad">Просрочено</span>':'<span class="tag">Предстоит</span>'}</div>
+   <div class="sub">${money(p.amount)}${p.repeat?' · каждый месяц':''}</div><div class="sub">${esc(prj(p.proj)?.name||'')}${p.note?' · '+esc(p.note):''}</div>
+   ${isOwner()?`<div class="row" style="margin-top:10px">${p.isPaid?`<button class="btn s" data-act="ppaid" data-id="${p.id}" data-v="${ym}">Вернуть</button>`:`<button class="btn s p" data-act="ppaid" data-id="${p.id}" data-v="${ym}">Оплачено</button>`}${p.repeat&&!p.stop?`<button class="btn s" data-act="pstop" data-id="${p.id}" data-v="${ym}">Остановить повторы</button>`:''}<button class="btn s" data-act="pdel" data-id="${p.id}" aria-label="Удалить">✕</button></div>`:''}</div></div></div>`;
+  return `${whoBar()}<div class="row"><h1 class="grow">${isOwner()?'Выплаты':'Мои выплаты'}</h1>${isOwner()?'<button class="btn p" data-act="newPay">+ Выплата</button>':''}</div>
+  ${isOwner()?'':'<p class="sub" style="margin-top:-8px">Здесь только твои выплаты: когда, сколько и за какой проект.</p>'}
+  <div class="row" style="margin-bottom:10px"><button class="btn" data-act="pm" data-v="-1" aria-label="Прошлый месяц">‹</button><div class="grow t" style="text-align:center">${MONF[mo]} ${y}</div><button class="btn" data-act="pm" data-v="1" aria-label="Следующий месяц">›</button></div>
+  <div class="days" id="days">${days.map(d=>`<button class="day ${iso(d)===payDay?'on':''}" data-act="pday" data-v="${iso(d)}">${WD[d.getDay()]}<b>${d.getDate()}</b>${has.has(iso(d))?'<i class="dot"></i>':'<i></i>'}</button>`).join('')}</div>
+  <div class="stats"><div><b>${c.soon}</b>Предстоят</div><div style="background:var(--acc2);color:var(--acc)"><b>${c.late}</b>Просрочено</div><div style="background:var(--ok2);color:var(--ok)"><b>${c.paid}</b>Оплачено</div></div>
+  ${sel.length?`<h2>${fmt(parse(payDay))}</h2>${sel.map(card).join('')}`:''}
+  <h2>Все за ${MONF[mo]}</h2><div class="sub" style="margin-bottom:10px">${occ.length} выплат на ${money(sum)}</div>
+  ${occ.map(card).join('')||'<p class="sub">Выплат нет</p>'}`;
+}
+
+function teamV(){
+  const own=isOwner();
+  if(!own) return `${whoBar()}<h1>Команда</h1>${S.members.map(m=>`<div class="card row"><div class="pi">${esc(m.name[0])}</div><div class="grow"><div class="t">${esc(m.name)}${m.id===S.me?' (вы)':''}</div><div class="sub">${ROLES[m.role]}</div></div></div>`).join('')}`;
+  if(!teamSel||!mem(teamSel))teamSel=S.members[0].id;
+  const m=mem(teamSel);
+  return `${whoBar()}<div class="row"><h1 class="grow">Команда</h1><button class="btn p" data-act="newMem">+ Добавить</button></div>
+  <div class="sub" style="margin-bottom:12px">Роли и доступ к проектам. Человек входит по своему нику в Telegram.</div>
+  <div class="row" style="margin-bottom:16px">${S.members.map(x=>`<button class="btn s ${x.id===teamSel?'on':''}" data-act="msel" data-id="${x.id}">${esc(x.name)}</button>`).join('')}</div>
+  <div class="card"><div class="t" style="font-size:20px">${esc(m.name)}</div>
+  <div class="sub">${m.username?'@'+esc(m.username):'ник не указан'}${m.id!==S.me?` · <button class="btn s" data-act="muser" data-id="${m.id}">Изменить ник</button>`:''}</div>
+  <label for="role">Роль</label><select id="role" ${m.id!==S.me?'':'disabled'}>${Object.entries(ROLES).map(([k,n])=>`<option value="${k}" ${m.role===k?'selected':''}>${n}</option>`).join('')}</select>
+  <p class="sub">${m.role==='owner'?'Видит всё: все проекты, задачи и выплаты всей команды.':m.role==='manager'?'Видит задачи всей команды в своих проектах. Из выплат видит только свои.':'Видит задачи, которые поставили ему, и те, что поставил сам. Из выплат видит только свои.'}</p></div>
+  ${m.role!=='owner'?`<h2>Видимые проекты</h2>${S.projects.map(p=>`<label class="cb"><input type="checkbox" data-pv="${p.id}" ${(m.projects||[]).includes(p.id)?'checked':''}>${esc(p.name)}</label>`).join('')}`:''}
+  ${m.id!==S.me?`<button class="btn" style="width:100%;margin-top:12px" data-act="mdel" data-id="${m.id}">Удалить из команды</button>`:''}
+  ${LIVE?'':'<button class="btn" style="width:100%;margin-top:24px" data-act="reset">Вернуть пример данных</button>'}`;
+}
+
+function render(){
+  navR();
+  const app=document.getElementById('app');
+  if(!S){
+    app.innerHTML=err.startsWith('nm:')?`<div class="center"><h1>Нет доступа</h1><p class="sub">Попроси владельца добавить тебя в команду${err.slice(3)?' по нику @'+esc(err.slice(3)):''}, потом открой приложение заново.</p></div>`
+      :`<div class="center"><h1>Не получилось загрузить</h1><p class="sub">${esc(err||'Загрузка…')}</p><button class="btn p" data-act="retry">Повторить</button></div>`;
+    return;
+  }
+  app.innerHTML={projects:projectsV,tasks:tasksV,pay:payV,team:teamV}[tab]()+(LIVE?'':'<p class="demo">Пример с выдуманными данными. Всё сохраняется только на этом устройстве.</p>');
+  const ds=document.getElementById('days');if(ds){const on=ds.querySelector('.on');on&&on.scrollIntoView({inline:'center',block:'nearest'})}
+}
+
+const dlg=document.getElementById('dlg'),df=document.getElementById('dform');
+function form(title,fields,onOk){
+  df.innerHTML=`<h2 style="margin-top:0">${title}</h2>`+fields.map(f=>`<label for="f_${f.k}">${f.l}</label>`+(f.opts?`<select id="f_${f.k}">${f.opts.map(([v,n])=>`<option value="${esc(v)}" ${v===f.v?'selected':''}>${esc(n)}</option>`).join('')}</select>`:f.type==='check'?`<input type="checkbox" id="f_${f.k}" style="width:22px;height:22px;min-height:0" ${f.v?'checked':''}>`:`<input id="f_${f.k}" type="${f.type||'text'}" value="${esc(f.v||'')}" ${f.req?'required':''} ${f.ph?`placeholder="${f.ph}"`:''}>`)).join('')+
+  `<div class="row" style="margin-top:16px"><button class="btn grow" value="cancel" formnovalidate>Отмена</button><button class="btn p grow" value="ok">Сохранить</button></div>`;
+  df.onsubmit=e=>{if(e.submitter?.value!=='ok')return;const o={};fields.forEach(f=>{const el=document.getElementById('f_'+f.k);o[f.k]=f.type==='check'?el.checked:el.value.trim()});onOk(o)};
+  dlg.showModal();
+}
+const projOpts=()=>[['','Без проекта'],...S.projects.map(p=>[p.id,p.name])];
+const memOpts=()=>S.members.map(m=>[m.id,m.name]);
+
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-tab],[data-act]');if(!b)return;
+  if(b.dataset.tab){tab=b.dataset.tab;render();scrollTo(0,0);return}
+  const a=b.dataset.act,id=b.dataset.id,v=b.dataset.v;
+  const t=S?.tasks.find(x=>x.id===id);
+  switch(a){
+   case 'retry':err='';render();return call();
+   case 'wk':week=v==='0'?0:week+Number(v);break;
+   case 'pm':payM+=Number(v);{const d=new Date(today.getFullYear(),today.getMonth()+payM,1);payDay=payM===0?T:iso(d)}break;
+   case 'mode':mode=v;break;
+   case 'fst':fSt=v;break;
+   case 'pday':payDay=v;break;
+   case 'msel':teamSel=id;break;
+   case 'tdone':return call('task.status',{id,st:t.st==='done'?'todo':'done'});
+   case 'twork':return call('task.status',{id,st:'work'});
+   case 'tdel':return call('task.del',{id});
+   case 'pst':return call('proj.status',{id,v});
+   case 'ppaid':return call('pay.paid',{id,ym:v});
+   case 'pstop':return call('pay.stop',{id,ym:v});
+   case 'pdel':return call('pay.del',{id});
+   case 'mdel':teamSel=null;return call('member.del',{id});
+   case 'reset':FULL=sample();demoMe='u1';S=view(FULL,demoMe);break;
+   case 'muser':return form('Ник в Telegram',[{k:'username',l:'Ник, например @lera',v:mem(id).username,ph:'@nick'}],o=>call('member.edit',{id,username:o.username}));
+   case 'newTask':return form('Новая задача',[{k:'title',l:'Что сделать',req:1},{k:'who',l:'Кому',opts:memOpts(),v:mode==='mine'?S.me:fWho},{k:'proj',l:'Проект',opts:projOpts()},{k:'date',l:'Когда',type:'date',v:T,req:1}],o=>call('task.add',o));
+   case 'newPay':return form('Новая выплата',[{k:'who',l:'Кому',opts:memOpts()},{k:'amount',l:'Сумма, ₽',type:'number',req:1},{k:'proj',l:'Проект',opts:projOpts()},{k:'note',l:'За что'},{k:'date',l:'Дата',type:'date',v:payDay,req:1},{k:'repeat',l:'Повторять каждый месяц',type:'check',v:true}],o=>call('pay.add',o));
+   case 'newProj':return form('Новый проект',[{k:'name',l:'Название',req:1},{k:'note',l:'Коротко о проекте'}],o=>call('proj.add',o));
+   case 'newMem':return form('Новый участник',[{k:'name',l:'Имя',req:1},{k:'username',l:'Ник в Telegram',ph:'@nick',req:1},{k:'role',l:'Роль',opts:[['member','Исполнитель'],['manager','Менеджер']],v:'member'}],o=>call('member.add',o));
+  }
+  render();
+});
+document.addEventListener('change',e=>{
+  const el=e.target;
+  if(el.id==='asMe'){demoMe=el.value;S=view(FULL,demoMe);fWho='all';mode='mine';render()}
+  else if(el.id==='fWho'){fWho=el.value;render()}
+  else if(el.id==='role')call('member.edit',{id:teamSel,role:el.value});
+  else if(el.dataset.pv){const m=mem(teamSel);const ps=el.checked?[...(m.projects||[]),el.dataset.pv]:(m.projects||[]).filter(x=>x!==el.dataset.pv);call('member.edit',{id:teamSel,projects:ps})}
+});
+if(tg){try{tg.ready();tg.expand();tg.setHeaderColor?.('#111113');tg.setBackgroundColor?.('#111113')}catch(e){}}
+if(LIVE)call(); else render();
+</script>
+</body>
+</html>
