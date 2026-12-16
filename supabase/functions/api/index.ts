@@ -143,6 +143,22 @@ async function remind() {
   return { sent: lines.length };
 }
 
+// Tell the assignee about a new task in the bot chat. Errors are ignored: the task is saved anyway.
+async function notifyTask(S: any, t: any) {
+  const to = S.members.find((m: any) => m.id === t.who);
+  if (!to?.tg || t.who === t.from) return;
+  const from = S.members.find((m: any) => m.id === t.from)?.name || 'Кто-то';
+  const proj = S.projects.find((x: any) => x.id === t.proj)?.name;
+  const [y, m, d] = String(t.date).split('-');
+  const text = `Новая задача от ${from}:\n${t.title}${proj ? '\nПроект: ' + proj : ''}${d ? `\nСрок: ${d}.${m}.${y}` : ''}`;
+  try {
+    await fetch(`https://api.telegram.org/bot${Deno.env.get('BOT_TOKEN')}/sendMessage`, {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ chat_id: to.tg, text, reply_markup: { inline_keyboard: [[{ text: 'Открыть планер', web_app: { url: 'https://ndatrezviy-lang.github.io/nda-planner/' } }]] } }),
+    });
+  } catch (_) { /* ignore */ }
+}
+
 Deno.serve(async req => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
   try {
@@ -170,6 +186,7 @@ Deno.serve(async req => {
           : await sql`insert into public.app_state (id, data, version) values (1, ${sql.json(S)}, 1) on conflict do nothing returning id`;
         if (!saved.length) continue; // someone saved at the same moment, try again
       }
+      if (action === 'task.add') await notifyTask(S, S.tasks[S.tasks.length - 1]);
       return json(view(S, me.id));
     }
     return json({ error: 'Попробуйте ещё раз' }, 409);
