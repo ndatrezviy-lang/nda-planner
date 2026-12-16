@@ -98,10 +98,57 @@ async function checkTelegram(initData: string) {
 
 const sql = postgres(Deno.env.get('SUPABASE_DB_URL')!, { prepare: false, max: 1 });
 
+
+// Daily reminder for the owner: payments due in 3 days or less, not paid yet. Each one is sent once.
+async function remind() {
+  const token = Deno.env.get('BOT_TOKEN');
+  const [row] = await sql`select data, version from public.app_state where id = 1`;
+  if (!row?.data?.members) return { sent: 0 };
+  const S = row.data;
+  const owner = S.members.find((m: any) => m.role === 'owner' && m.tg);
+  if (!owner) return { sent: 0 };
+  const msk = new Date(Date.now() + 3 * 3600e3);
+  const today = Date.UTC(msk.getUTCFullYear(), msk.getUTCMonth(), msk.getUTCDate());
+  const MON = ['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
+  S.reminded ??= {};
+  const lines: string[] = [];
+  for (const k of [0, 1]) {
+    const y = msk.getUTCFullYear(), mo = msk.getUTCMonth() + k;
+    const first = new Date(Date.UTC(y, mo, 1));
+    const ym = first.toISOString().slice(0, 7);
+    for (const p of S.pays) {
+      const [by, bm, bd] = String(p.date).split('-').map(Number);
+      const bym = String(p.date).slice(0, 7);
+      if (p.repeat ? (bym > ym || (p.stop && ym > p.stop)) : bym !== ym) continue;
+      const last = new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + 1, 0)).getUTCDate();
+      const due = Date.UTC(first.getUTCFullYear(), first.getUTCMonth(), Math.min(bd, last));
+      const days = Math.round((due - today) / 86400e3);
+      const key = p.id + ':' + ym;
+      if (days < 0 || days > 3 || p.paid.includes(ym) || S.reminded[key]) continue;
+      const who = S.members.find((m: any) => m.id === p.who)?.name || '—';
+      const proj = S.projects.find((x: any) => x.id === p.proj)?.name;
+      const d = new Date(due);
+      const when = days === 0 ? 'сегодня' : days === 1 ? 'завтра' : `через ${days} дн.`;
+      lines.push(`• ${who} — ${Number(p.amount).toLocaleString('ru-RU')} ₽${proj ? ', ' + proj : ''}: ${d.getUTCDate()} ${MON[d.getUTCMonth()]} (${when})`);
+      S.reminded[key] = true;
+    }
+  }
+  if (!lines.length) return { sent: 0 };
+  const r = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+    method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ chat_id: owner.tg, text: 'Скоро выплаты:\n' + lines.join('\n') }),
+  });
+  if (!r.ok) throw new Error('Telegram: ' + await r.text());
+  await sql`update public.app_state set data = ${sql.json(S)}, version = version + 1 where id = 1 and version = ${row.version}`;
+  return { sent: lines.length };
+}
+
 Deno.serve(async req => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
   try {
-    const { initData, action, data } = await req.json();
+    const body = await req.json();
+    if (body.cron) return json(await remind());
+    const { initData, action, data } = body;
     const u = await checkTelegram(String(initData || ''));
     for (let attempt = 0; attempt < 3; attempt++) {
       const [row] = await sql`select data, version from public.app_state where id = 1`;
