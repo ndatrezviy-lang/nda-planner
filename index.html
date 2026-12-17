@@ -175,7 +175,7 @@ function tasksV(){
   <div class="row" style="margin-bottom:12px">${[['all','Все'],['active','Активные'],['done','Готово']].map(([k,n])=>`<button class="btn grow ${fSt===k?'on':''}" data-act="fst" data-v="${k}">${n} <span class="sub">${cnt[k]}</span></button>`).join('')}</div>
   <button class="btn p" style="width:100%" data-act="newTask">+ Задача</button>
   ${Object.keys(byDay).length?Object.entries(byDay).map(([d,l])=>{const dd=parse(d);return `<h2>${WD[dd.getDay()]}, ${fmt(dd)}${d===T?' · сегодня':''}</h2>`+l.map(t=>`<div class="card ${t.st==='done'?'done':''}"><div class="row" style="align-items:flex-start"><button class="chk ${t.st==='done'?'d':''}" data-act="tdone" data-id="${t.id}" aria-label="Отметить готовой">${t.st==='done'?'✓':''}</button><div class="grow"><div class="t">${esc(t.title)}</div><div class="sub">${esc(mem(t.who)?.name)}${prj(t.proj)?' · '+esc(prj(t.proj).name):''} · ${stN[t.st]}</div><div class="sub">Поставил(а): ${t.from===S.me?'вы':esc(mem(t.from)?.name)}</div>
-  ${t.st==='todo'?`<button class="btn s" style="margin-top:8px" data-act="twork" data-id="${t.id}">В работу</button>`:''}</div>${isBoss()||t.from===S.me?`<button class="btn s" data-act="tdel" data-id="${t.id}" aria-label="Удалить">✕</button>`:''}</div></div>`).join('')}).join(''):'<p class="sub" style="text-align:center;margin-top:24px">На этой неделе задач нет</p>'}`;
+  <div class="row" style="margin-top:8px">${t.st==='todo'?`<button class="btn s" data-act="twork" data-id="${t.id}">В работу</button>`:''}${t.st!=='done'&&(t.who===S.me||t.from===S.me||isBoss())?`<button class="btn s" data-act="tmove" data-id="${t.id}">Перенести</button>`:''}</div></div>${isBoss()||t.from===S.me?`<button class="btn s" data-act="tdel" data-id="${t.id}" aria-label="Удалить">✕</button>`:''}</div></div>`).join('')}).join(''):'<p class="sub" style="text-align:center;margin-top:24px">На этой неделе задач нет</p>'}`;
 }
 
 function payV(){
@@ -261,6 +261,7 @@ document.addEventListener('click',e=>{
    case 'tdone':return call('task.status',{id,st:t.st==='done'?'todo':'done'});
    case 'twork':return call('task.status',{id,st:'work'});
    case 'tdel':return call('task.del',{id});
+   case 'tmove':return form('Перенести задачу',[{k:'date',l:'Новая дата',type:'date',v:t.date,req:1}],o=>call('task.date',{id,date:o.date}));
    case 'pst':return call('proj.status',{id,v});
    case 'ppaid':return call('pay.paid',{id,ym:v});
    case 'pstop':return call('pay.stop',{id,ym:v});

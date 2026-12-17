@@ -37,6 +37,10 @@ export function apply(S, meId, action, d = {}) {
       const t = task(); need(t.who === meId || t.from === meId || boss);
       need(['todo', 'work', 'done'].includes(d.st)); t.st = d.st; break;
     }
+    case 'task.date': {
+      const t = task(); need(t.who === meId || t.from === meId || boss);
+      const v = str(d.date, 10); need(/^\d{4}-\d{2}-\d{2}$/.test(v)); t.date = v; break;
+    }
     case 'task.del': { const t = task(); need(t.from === meId || boss); S.tasks = S.tasks.filter(x => x !== t); break; }
     case 'proj.add': need(boss && str(d.name)); S.projects.push({ id: uid(), name: str(d.name), note: str(d.note), status: 'В работе' }); break;
     case 'proj.status': { need(boss); const p = S.projects.find(x => x.id === d.id); need(p && ['В работе', 'Внимание', 'Готово'].includes(d.v)); p.status = d.v; break; }
